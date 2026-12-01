@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+  <title>Konsol Kontrol Robot — Landscape</title>
+  <style>
+    :root {
+      --bg: #07090d;
+      --panel: #10151f;
+      --panel-2: #161d2b;
+      --line: rgba(245, 158, 11, 0.28);
+      --line-soft: rgba(148, 163, 184, 0.16);
+      --accent: #f59e0b;
+      --accent-2: #fbbf24;
+      --ok: #10b981;
+      --bad: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --clip-panel: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+      --clip-btn: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+    }
+    * { box-sizing: border-box; margin: 0; }
+    html, body {
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background:
+        linear-gradient(rgba(245, 158, 11, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(245, 158, 11, 0.03) 1px, transparent 1px),
+        radial-gradient(circle at 80% 0%, #1c1917 0%, var(--bg) 70%);
+      background-size: 24px 24px, 24px 24px, 100% 100%;
+      color: var(--text);
+      font: 11px system-ui, -apple-system, sans-serif;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      padding: 4px max(6px, env(safe-area-inset-right)) 5px max(6px, env(safe-area-inset-left));
+      gap: 4px;
+    }
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    /* Baris Telemetry Atas */
+    .top {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) auto auto;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .metric {
+      background: var(--panel);
+      border-top: 2px solid var(--accent);
+      border-bottom: 1px solid var(--line-soft);
+      padding: 3px 9px;
+      min-width: 0;
+      clip-path: var(--clip-panel);
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .metric.hot {
+      border-top-color: var(--bad);
+      background: #220e12;
+    }
+    .metric small {
+      display: block;
+      font-size: 8.5px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .metric b {
+      display: block;
+      font-size: 13px;
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .metric.hot b { color: #fca5a5; }
+
+    .badge {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 0 9px;
+      font-size: 10px;
+      font-weight: 700;
+      white-space: nowrap;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.55);
+      color: #6ee7b7;
+      clip-path: var(--clip-btn);
+    }
+    .badge::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 8px var(--ok);
+      flex-shrink: 0;
+      animation: blink 1.8s infinite;
+    }
+    .badge.bad {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.6);
+      color: #fca5a5;
+    }
+    .badge.bad::before {
+      background: var(--bad);
+      box-shadow: 0 0 8px var(--bad);
+      animation: none;
+    }
+
+    /* Area Utama 3 Kolom */
+    .main {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1.85fr minmax(145px, 1.15fr) minmax(165px, 1.2fr);
+      grid-template-rows: minmax(0, 1fr);
+      gap: 5px;
+    }
+    .col {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-height: 0;
+      height: 100%;
+    }
+    .box {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      padding: 5px 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-height: 0;
+      flex: 1;
+      clip-path: var(--clip-panel);
+    }
+    .col:nth-child(1) > .box:first-child { flex: 1.55; }
+    .col:nth-child(1) > .box:last-child  { flex: 1; }
+    .col:nth-child(3) > .box:first-child { flex: 1.55; }
+    .col:nth-child(3) > .box:last-child  { flex: 1; }
+
+    .bhead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.45px;
+      text-transform: uppercase;
+      color: var(--accent-2);
+      flex-shrink: 0;
+    }
+    .btools {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .pill {
+      font-size: 8.5px;
+      font-weight: 700;
+      text-transform: none;
+      color: var(--muted);
+      background: var(--panel-2);
+      border: 1px solid var(--line-soft);
+      border-radius: 4px;
+      padding: 1px 6px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .pill.act {
+      color: #090d16;
+      background: var(--accent);
+      border-color: var(--accent-2);
+    }
+    .pill.hot {
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.25);
+      border-color: var(--bad);
+    }
+
+    /* Grid Tombol Seragam */
+    .ctrl-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+      gap: 5px;
+    }
+    .ctrl-3 {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+      gap: 5px;
+    }
+    .ctrl-3 .span2 {
+      grid-column: 1 / -1;
+    }
+
+    .ctl {
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      background: linear-gradient(180deg, #1b2436 0%, #121824 100%);
+      color: #fff;
+      font: 700 11px system-ui;
+      letter-spacing: 0.3px;
+      padding: 2px 4px;
+      cursor: pointer;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      clip-path: var(--clip-btn);
+      transition: transform 0.07s ease, background 0.12s ease, border-color 0.12s ease;
+    }
+    .ctl.on, .ctl:active {
+      background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+      color: #090d16;
+      border-color: #fde68a;
+      transform: scale(0.98);
+    }
+    .ctl.stop {
+      border-color: rgba(239, 68, 68, 0.65);
+      background: linear-gradient(180deg, #3b1318 0%, #240c10 100%);
+      color: #fca5a5;
+      touch-action: manipulation;
+    }
+    .ctl.stop.on, .ctl.stop:active {
+      background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+      color: #fff;
+      border-color: #fca5a5;
+    }
+
+    /* Panel PWM */
+    .pwm-box {
+      background: var(--panel-2);
+      border: 1px solid var(--line-soft);
+      padding: 5px 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex-shrink: 0;
+      clip-path: var(--clip-btn);
+    }
+    .pwm-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .pwm-top b {
+      color: var(--accent-2);
+      font-size: 10.5px;
+      font-variant-numeric: tabular-nums;
+    }
+    .track {
+      position: relative;
+      height: 14px;
+      background: rgba(148, 163, 184, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      overflow: hidden;
+    }
+    .fill {
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 80%;
+      background: linear-gradient(90deg, #d97706, #fbbf24);
+      pointer-events: none;
+    }
+    .track input[type=range] {
+      position: absolute;
+      inset: 0;
+      width: 100%; height: 100%;
+      opacity: 0;
+      cursor: pointer;
+      margin: 0;
+      touch-action: pan-x;
+    }
+    .preset-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+    }
+    .pre {
+      height: 22px;
+      border: 1px solid var(--line-soft);
+      background: var(--panel);
+      color: var(--muted);
+      font: 700 9px system-ui;
+      cursor: pointer;
+      clip-path: var(--clip-btn);
+    }
+    .pre.act {
+      color: #090d16;
+      background: var(--accent);
+      border-color: var(--accent-2);
+    }
+
+    /* Indikator Sudut Servo */
+    .s-meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .s-card {
+      background: var(--panel-2);
+      border: 1px solid var(--line-soft);
+      padding: 3px 6px;
+      text-align: center;
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .s-card span {
+      color: var(--accent-2);
+      font-variant-numeric: tabular-nums;
+    }
+    .s-line {
+      height: 3px;
+      background: rgba(148, 163, 184, 0.18);
+      margin-top: 2px;
+      overflow: hidden;
+    }
+    .s-line i {
+      display: block;
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #d97706, #fbbf24);
+      transition: width 0.2s ease;
+    }
+
+    /* Grafik & Serial Monitor */
+    .plot {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      background: #090d14;
+      border: 1px solid var(--line-soft);
+      overflow: hidden;
+    }
+    canvas {
+      position: absolute;
+      left: 0; top: 0;
+      width: 100%; height: 100%;
+      display: block;
+    }
+    #ser {
+      flex: 1;
+      min-height: 0;
+      background: #080b10;
+      border: 1px solid var(--line-soft);
+      padding: 4px 6px;
+      overflow: auto;
+      font: 9.5px/1.28 ui-monospace, SFMono-Regular, Consolas, monospace;
+      color: #fbbf24;
+      white-space: pre-wrap;
+    }
+
+    /* Modal PIN */
+    #pin {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 9, 13, 0.92);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9;
+    }
+    #pin > div {
+      background: var(--panel);
+      border: 1px solid var(--accent);
+      padding: 14px;
+      gap: 8px;
+      width: min(300px, 90vw);
+      display: flex;
+      flex-direction: column;
+      text-align: center;
+      clip-path: var(--clip-panel);
+    }
+    #pin h3 { color: #fff; font-size: 14px; }
+    #pin input {
+      padding: 6px;
+      border: 1px solid var(--line);
+      background: #080b10;
+      color: var(--accent-2);
+      font-size: 16px;
+      text-align: center;
+      letter-spacing: 3px;
+      outline: none;
+    }
+    #pin .ctl { min-height: 36px; height: 36px; }
+    #pe { color: #f87171; min-height: 14px; font-size: 11px; }
+
+    @media (orientation: portrait) {
+      html, body { overflow: auto; }
+      .main {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto;
+      }
+      .top { grid-template-columns: 1fr 1fr; }
+      .ctl { min-height: 52px; }
+      .plot { min-height: 180px; }
+      #ser { min-height: 120px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="pin">
+    <div>
+      <h3>Akses Konsol Robot</h3>
+      <input id="pi" type="password" autocomplete="off" placeholder="PIN" value="20262026" />
+      <div id="pe"></div>
+      <button class="ctl" id="pb">Masuk</button>
+    </div>
+  </div>
+
+  <div class="top">
+    <div class="metric" id="suhuChip"><small>SUHU OBJEK</small><b id="suhu">– °C</b></div>
+    <div class="metric"><small>WAKTU RTC</small><b id="waktu">–:–:–</b></div>
+    <div class="metric"><small>SD CARD</small><b id="sd">Menunggu...</b></div>
+    <div class="badge bad" id="brk">Broker Terputus</div>
+    <div class="badge bad" id="fb">Firebase Menunggu</div>
+  </div>
+
+  <div class="main">
+    <div class="col">
+      <div class="box">
+        <div class="bhead">
+          <span>Grafik Suhu</span>
+          <div class="btools">
+            <span class="pill" id="tPeak">Puncak: – °C</span>
+            <span class="pill" id="tMode">Normal</span>
+          </div>
+        </div>
+        <div class="plot"><canvas id="cv"></canvas></div>
+      </div>
+      <div class="box">
+        <div class="bhead">
+          <span>Serial Monitor</span>
+          <div class="btools">
+            <span class="pill act" data-flt="all">Semua</span>
+            <span class="pill" data-flt="ctrl">Kontrol</span>
+            <span class="pill" data-flt="alert">Suhu/FB</span>
+            <span class="pill" id="dlLog">Simpan</span>
+            <span class="pill" id="clr">Hapus</span>
+          </div>
+        </div>
+        <div id="ser"></div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="box">
+        <div class="bhead"><span>Gerak &amp; Rem</span></div>
+        <div class="ctrl-3">
+          <button class="ctl" id="bF">MAJU</button>
+          <button class="ctl" id="bB">MUNDUR</button>
+          <button class="ctl" id="bL">KIRI</button>
+          <button class="ctl" id="bR">KANAN</button>
+          <button class="ctl stop span2" id="bS">STOP DARURAT</button>
+        </div>
+        <div class="pwm-box">
+          <div class="pwm-top"><span>PWM MOTOR</span><b id="pv">80%</b></div>
+          <div class="track">
+            <div class="fill" id="pf"></div>
+            <input type="range" id="ps" min="0" max="100" step="1" value="80" />
+          </div>
+          <div class="preset-row">
+            <button class="pre" data-pwm="50">50%</button>
+            <button class="pre act" data-pwm="80">80%</button>
+            <button class="pre" data-pwm="100">100%</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="box">
+        <div class="bhead"><span>Servo 1 (Naik/Turun)</span></div>
+        <div class="s-meta">
+          <div class="s-card">Sudut: <span id="a1">0</span>°<div class="s-line"><i id="b1"></i></div></div>
+          <div class="s-card">Rentang: <span>0–150°</span><div class="s-line"><i style="width:100%;opacity:0.25"></i></div></div>
+        </div>
+        <div class="ctrl-grid" style="grid-template-rows:minmax(0,1fr)">
+          <button class="ctl" id="s1u">NAIK</button>
+          <button class="ctl" id="s1d">TURUN</button>
+        </div>
+      </div>
+      <div class="box">
+        <div class="bhead"><span>Servo 2 (Buka/Tutup)</span></div>
+        <div class="s-meta">
+          <div class="s-card">Sudut: <span id="a2">45</span>°<div class="s-line"><i id="b2"></i></div></div>
+          <div class="s-card">Rentang: <span>45–100°</span><div class="s-line"><i style="width:100%;opacity:0.25"></i></div></div>
+        </div>
+        <div class="ctrl-grid" style="grid-template-rows:minmax(0,1fr)">
+          <button class="ctl" id="s2o">BUKA</button>
+          <button class="ctl" id="s2c">TUTUP</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const HOT_LIMIT = 45.0;
+    let cli = null, base = '', pts = [], logs = [], filterMode = 'all';
+    let brokerUp = false, espSeen = false, peakSuhu = null;
+
+    function classifyLog(m) {
+      const s = m.toLowerCase();
+      if (s.includes('hotspot') || s.includes('firebase') || s.includes('suhu')) return 'alert';
+      if (s.includes('motor') || s.includes('pwm') || s.includes('servo')) return 'ctrl';
+      return 'sys';
+    }
+
+    function renderLogs() {
+      const el = $('ser');
+      const items = logs.filter(item => filterMode === 'all' || item.cat === filterMode);
+      el.textContent = items.map(item => item.line).join('\n');
+      el.scrollTop = el.scrollHeight;
+    }
+
+    function log(m, nots) {
+      const d = new Date();
+      const t = [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, '0')).join('.');
+      const line = (nots ? '' : '[' + t + '] ') + m;
+      logs.push({ line, cat: classifyLog(m) });
+      if (logs.length > 250) logs = logs.slice(-250);
+      renderLogs();
+    }
+
+    document.querySelectorAll('[data-flt]').forEach(el => {
+      el.onclick = () => {
+        filterMode = el.dataset.flt;
+        document.querySelectorAll('[data-flt]').forEach(x => x.classList.toggle('act', x === el));
+        renderLogs();
+      };
+    });
+
+    $('clr').onclick = () => { logs = []; renderLogs(); };
+    $('dlLog').onclick = () => {
+      if (!logs.length) return;
+      const blob = new Blob([logs.map(x => x.line).join('\n')], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'log-konsol-robot.txt';
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    log('Menunggu otentikasi PIN...', true);
+
+    function masuk() {
+      const v = $('pi').value.trim();
+      if (!/^[A-Za-z0-9_-]{4,}$/.test(v)) {
+        $('pe').textContent = 'PIN minimal 4 karakter';
+        return;
+      }
+      base = 'esp32dash/' + v;
+      $('pin').style.display = 'none';
+      log('PIN diterima. Menghubungkan ke broker.hivemq.com...');
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/mqtt@5.3.4/dist/mqtt.min.js';
+      s.onload = connect;
+      s.onerror = () => log('Gagal memuat pustaka MQTT. Cek koneksi internet.');
+      document.head.appendChild(s);
+    }
+    $('pb').onclick = masuk;
+    $('pi').addEventListener('keydown', e => { if (e.key === 'Enter') masuk(); });
+
+    function setBroker(ok) {
+      if (ok === brokerUp && $('brk').dataset.s) return;
+      brokerUp = ok;
+      $('brk').dataset.s = 1;
+      $('brk').textContent = ok ? 'Broker Terhubung' : 'Broker Terputus';
+      $('brk').classList.toggle('bad', !ok);
+      log(ok ? 'Terhubung ke broker.hivemq.com' : 'Koneksi broker terputus...');
+    }
+
+    function updateTempUI(v) {
+      $('suhu').textContent = v.toFixed(1).replace('.', ',') + ' °C';
+      if (peakSuhu === null || v > peakSuhu) {
+        peakSuhu = v;
+        $('tPeak').textContent = 'Puncak: ' + v.toFixed(1).replace('.', ',') + ' °C';
+      }
+      const isHot = v >= HOT_LIMIT;
+      $('suhuChip').classList.toggle('hot', isHot);
+      $('tMode').textContent = isHot ? '≥ 45°C PANAS' : 'Normal';
+      $('tMode').classList.toggle('hot', isHot);
+    }
+
+    function connect() {
+      cli = mqtt.connect('wss://broker.hivemq.com:8884/mqtt', {
+        clientId: 'web-' + Math.random().toString(16).slice(2, 8),
+        reconnectPeriod: 3000
+      });
+      cli.on('connect', () => {
+        setBroker(true);
+        cli.subscribe(['suhu', 'waktu', 'sd', 'firebase', 'log', 'servo', 'pwm_st', 'status'].map(k => base + '/' + k));
+        setTimeout(() => {
+          if (!espSeen) log('ESP32 belum merespons. Cek PIN atau koneksi ESP32.');
+        }, 6000);
+      });
+      cli.on('close', () => setBroker(false));
+      cli.on('message', (t, p) => {
+        const k = t.slice(base.length + 1);
+        const m = p.toString();
+        espSeen = true;
+        if (k === 'suhu') {
+          const v = parseFloat(m);
+          if (!isNaN(v)) {
+            updateTempUI(v);
+            pts.push(v);
+            if (pts.length > 60) pts.shift();
+            draw();
+          }
+        } else if (k === 'waktu') {
+          $('waktu').textContent = m;
+        } else if (k === 'sd') {
+          $('sd').textContent = m === 'ok' ? 'Tersimpan' : 'Tidak tersimpan';
+        } else if (k === 'firebase') {
+          const ok = m === 'ok';
+          $('fb').textContent = ok ? 'Firebase Terhubung' : 'Firebase Gagal';
+          $('fb').classList.toggle('bad', !ok);
+        } else if (k === 'log') {
+          log(m);
+        } else if (k === 'servo') {
+          const a = m.split(',');
+          $('a1').textContent = a[0];
+          $('a2').textContent = a[1];
+          $('b1').style.width = (a[0] / 1.5) + '%';
+          $('b2').style.width = ((a[1] - 45) / 0.55) + '%';
+        } else if (k === 'pwm_st') {
+          setPwm(m, false);
+        } else if (k === 'status') {
+          log('ESP32 ' + m);
+        }
+      });
+    }
+
+    function pub(k, m) {
+      if (cli && cli.connected) {
+        cli.publish(base + '/' + k, m);
+      }
+    }
+
+    function setPwm(v, send = true) {
+      v = Math.max(0, Math.min(100, parseInt(v) || 0));
+      $('ps').value = v;
+      $('pv').textContent = v + '%';
+      $('pf').style.width = v + '%';
+      document.querySelectorAll('.pre').forEach(b => {
+        b.classList.toggle('act', parseInt(b.dataset.pwm) === v);
+      });
+      if (send) pub('pwm', String(v));
+    }
+    $('ps').addEventListener('input', e => setPwm(e.target.value, false));
+    $('ps').addEventListener('change', e => setPwm(e.target.value, true));
+    document.querySelectorAll('.pre').forEach(b => {
+      b.onclick = () => setPwm(parseInt(b.dataset.pwm), true);
+    });
+
+    function stopNow() {
+      pub('motor', 'S');
+      $('bS').classList.add('on');
+      setTimeout(() => $('bS').classList.remove('on'), 160);
+    }
+    $('bS').onclick = stopNow;
+
+    function hold(id, cmd) {
+      const b = $(id);
+      let t = null;
+      const go = e => {
+        e.preventDefault();
+        if (t) return;
+        pub('motor', cmd);
+        t = setInterval(() => pub('motor', cmd), 180);
+        b.classList.add('on');
+      };
+      const no = () => {
+        if (!t) return;
+        clearInterval(t);
+        t = null;
+        pub('motor', 'S');
+        b.classList.remove('on');
+      };
+      b.addEventListener('pointerdown', go);
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, no));
+      b.addEventListener('contextmenu', e => e.preventDefault());
+    }
+    hold('bF', 'F');
+    hold('bB', 'B');
+    hold('bL', 'L');
+    hold('bR', 'R');
+
+    $('s1u').onclick = () => pub('servo1', 'up');
+    $('s1d').onclick = () => pub('servo1', 'down');
+    $('s2o').onclick = () => pub('servo2', 'open');
+    $('s2c').onclick = () => pub('servo2', 'close');
+
+    const keyMap = {
+      w: ['bF', 'F'], ArrowUp: ['bF', 'F'],
+      s: ['bB', 'B'], ArrowDown: ['bB', 'B'],
+      a: ['bL', 'L'], ArrowLeft: ['bL', 'L'],
+      d: ['bR', 'R'], ArrowRight: ['bR', 'R']
+    };
+    let activeKey = null;
+    addEventListener('keydown', e => {
+      if ($('pin').style.display !== 'none') return;
+      const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      if (e.code === 'Space') { e.preventDefault(); stopNow(); return; }
+      if (k === 'q') { pub('servo1', 'up'); return; }
+      if (k === 'e') { pub('servo1', 'down'); return; }
+      if (k === 'z') { pub('servo2', 'open'); return; }
+      if (k === 'c') { pub('servo2', 'close'); return; }
+      if (keyMap[k] && !activeKey) {
+        e.preventDefault();
+        activeKey = k;
+        const [btnId, cmd] = keyMap[k];
+        $(btnId).classList.add('on');
+        pub('motor', cmd);
+      }
+    });
+    addEventListener('keyup', e => {
+      const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      if (activeKey && k === activeKey && keyMap[k]) {
+        const [btnId] = keyMap[k];
+        $(btnId).classList.remove('on');
+        pub('motor', 'S');
+        activeKey = null;
+      }
+    });
+
+    function draw() {
+      const c = $('cv');
+      const r = c.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      if (!r.width || !r.height) return;
+      c.width = r.width * dpr;
+      c.height = r.height * dpr;
+      const g = c.getContext('2d');
+      g.scale(dpr, dpr);
+      const W = r.width, H = r.height;
+      const sm = H < 170;
+      const L = sm ? 28 : 42, T = sm ? 6 : 10, B = sm ? 6 : 10, R = sm ? 6 : 10;
+      const lo = pts.length ? Math.min(Math.floor(Math.min(...pts) - 1), HOT_LIMIT - 2) : 0;
+      const hi = pts.length ? Math.max(Math.ceil(Math.max(...pts) + 1), HOT_LIMIT + 2) : 1;
+
+      g.font = (sm ? 9 : 11) + 'px system-ui';
+      g.textBaseline = 'middle';
+      for (let i = 0; i <= 4; i++) {
+        const y = T + (H - T - B) * i / 4;
+        const v = hi - (hi - lo) * i / 4;
+        g.strokeStyle = 'rgba(148,163,184,0.12)';
+        g.lineWidth = 1;
+        g.beginPath();
+        g.moveTo(L, y);
+        g.lineTo(W - R, y);
+        g.stroke();
+        g.fillStyle = '#94a3b8';
+        g.textAlign = 'right';
+        g.fillText(v.toFixed(1).replace('.', ','), L - 4, y);
+      }
+
+      if (HOT_LIMIT >= lo && HOT_LIMIT <= hi) {
+        const hy = T + (H - T - B) * (1 - (HOT_LIMIT - lo) / (hi - lo));
+        g.save();
+        g.setLineDash([4, 4]);
+        g.strokeStyle = 'rgba(239, 68, 68, 0.75)';
+        g.lineWidth = 1.2;
+        g.beginPath();
+        g.moveTo(L, hy);
+        g.lineTo(W - R, hy);
+        g.stroke();
+        g.restore();
+      }
+
+      if (pts.length < 2) return;
+
+      const grad = g.createLinearGradient(0, T, 0, H - B);
+      grad.addColorStop(0, 'rgba(245, 158, 11, 0.35)');
+      grad.addColorStop(1, 'rgba(245, 158, 11, 0.0)');
+      g.beginPath();
+      pts.forEach((v, i) => {
+        const x = L + (W - L - R) * i / (pts.length - 1);
+        const y = T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+        i ? g.lineTo(x, y) : g.moveTo(x, y);
+      });
+      g.lineTo(W - R, H - B);
+      g.lineTo(L, H - B);
+      g.closePath();
+      g.fillStyle = grad;
+      g.fill();
+
+      g.strokeStyle = '#fbbf24';
+      g.lineWidth = 2;
+      g.beginPath();
+      pts.forEach((v, i) => {
+        const x = L + (W - L - R) * i / (pts.length - 1);
+        const y = T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+        i ? g.lineTo(x, y) : g.moveTo(x, y);
+      });
+      g.stroke();
+    }
+    draw();
+    addEventListener('resize', draw);
+    if (location.hash.length > 1) {
+      $('pi').value = decodeURIComponent(location.hash.slice(1));
+      masuk();
+    }
+  </script>
+</body>
+</html>
